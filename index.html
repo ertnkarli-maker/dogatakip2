@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Doğa Bebek Takip</title>
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Doğa Takip" />
+
+  <!-- Dinamik PWA Manifest ve İkon -->
+  <link id="manifest-link" rel="manifest" />
+  <link id="apple-icon" rel="apple-touch-icon" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            warm: {
+              50: '#fdfbf7',
+              100: '#faf4e8',
+              200: '#f4e6cc',
+              800: '#26211c',
+              900: '#1a1613',
+              950: '#120f0d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-warm-50 text-stone-800 dark:bg-warm-950 dark:text-stone-100 transition-colors duration-200 min-h-screen pb-24">
+
+  <!-- Bildirim / Toast Alanı -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Üst Başlık (Header) -->
+  <header class="sticky top-0 z-30 bg-warm-50/95 dark:bg-warm-950/95 backdrop-blur-md border-b border-stone-200/70 dark:border-stone-800/80">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/>
+            <path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-tight text-stone-900 dark:text-white">
+            Doğa Bebek Takip
+          </h1>
+          <p class="text-xs font-medium text-stone-500 dark:text-stone-400">
+            Saatlik Beslenme ve Alt Değişimi
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Yedekle & Paylaş Butonu -->
+        <button onclick="openBackupModal()" title="Yedekle ve Paylaş"
+          class="px-3 py-2 rounded-xl bg-amber-100/90 dark:bg-amber-900/40 border border-amber-300/70 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 hover:bg-amber-200/80 transition active:scale-95 flex items-center gap-1.5 text-xs font-extrabold">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>Yedekle</span>
+        </button>
+
+        <!-- Gece / Gündüz Teması Butonu -->
+        <button id="theme-toggle" onclick="toggleTheme()" title="Gece / Gündüz Modu"
+          class="p-2.5 rounded-xl bg-stone-200/70 dark:bg-stone-800 text-stone-700 dark:text-amber-300 hover:bg-stone-300/70 transition active:scale-95">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+    <!-- Tarih Seçici Çubuğu -->
+    <section class="bg-white dark:bg-warm-900 rounded-2xl p-2 shadow-sm border border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-1">
+      <button onclick="shiftDate(-1)" aria-label="Önceki Gün"
+        class="px-2.5 py-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold flex items-center gap-1 active:scale-95 transition shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span class="hidden sm:inline">Önceki Gün</span>
+      </button>
+
+      <label class="relative flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/40 text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200 cursor-pointer hover:bg-amber-100/80 transition text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+        </svg>
+        <span id="selected-date-label" class="truncate">Bugün</span>
+        <input type="date" id="date-picker" onchange="onDateInputChange(this.value)"
+          class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+      </label>
+
+      <button onclick="shiftDate(1)" aria-label="Sonraki Gün"
+        class="px-2.5 py-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold flex items-center gap-1 active:scale-95 transition shrink-0">
+        <span class="hidden sm:inline">Sonraki Gün</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </section>
+
+    <!-- İki Büyük Özet Kartı -->
+    <section class="grid grid-cols-2 gap-3">
+      <!-- a) Bugünkü Beslenme Kartı -->
+      <div class="bg-gradient-to-br from-amber-50 to-orange-100/80 dark:from-amber-950/55 dark:to-orange-950/35 border border-amber-200/80 dark:border-amber-800/40 rounded-3xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span id="feed-card-title" class="text-xs font-extrabold text-amber-900 dark:text-amber-300 leading-tight">Bugünkü Beslenme</span>
+          <span class="w-8 h-8 rounded-full bg-amber-500/15 dark:bg-amber-400/15 flex items-center justify-center text-base shrink-0">🍼</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1.5">
+            <span id="feed-count" class="text-3xl font-black text-stone-900 dark:text-white">0</span>
+            <span class="text-xs font-bold text-stone-600 dark:text-stone-300">kez</span>
+          </div>
+          <p id="feed-breakdown" class="text-[11px] font-medium text-amber-900/80 dark:text-amber-200/80 mt-0.5">
+            Henüz kayıt yok
+          </p>
+        </div>
+        <div class="pt-2.5 border-t border-amber-200/70 dark:border-amber-800/40">
+          <p class="text-[11px] font-semibold text-stone-600 dark:text-stone-300">Son beslenme saati:</p>
+          <p id="last-feed-time" class="text-base font-black text-amber-800 dark:text-amber-300 tracking-tight">—</p>
+        </div>
+      </div>
+
+      <!-- b) Bugünkü Alt Değişimi Kartı -->
+      <div class="bg-gradient-to-br from-sky-50 to-teal-100/80 dark:from-sky-950/55 dark:to-teal-950/35 border border-sky-200/80 dark:border-sky-800/40 rounded-3xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span id="diaper-card-title" class="text-xs font-extrabold text-sky-900 dark:text-sky-300 leading-tight">Bugünkü Alt Değişimi</span>
+          <span class="w-8 h-8 rounded-full bg-sky-500/15 dark:bg-sky-400/15 flex items-center justify-center text-base shrink-0">🧷</span>
+        </div>
+        <div class="my-2.5">
+          <div class="flex items-baseline gap-1.5">
+            <span id="diaper-count" class="text-3xl font-black text-stone-900 dark:text-white">0</span>
+            <span class="text-xs font-bold text-stone-600 dark:text-stone-300">kez</span>
+          </div>
+          <p id="diaper-breakdown" class="text-[11px] font-medium text-sky-900/80 dark:text-sky-200/80 mt-0.5">
+            0 çiş • 0 kaka
+          </p>
+        </div>
+        <div class="pt-2.5 border-t border-sky-200/70 dark:border-sky-800/40">
+          <p class="text-[11px] font-semibold text-stone-600 dark:text-stone-300">Son alt değişimi saati:</p>
+          <p id="last-diaper-time" class="text-base font-black text-sky-800 dark:text-sky-300 tracking-tight">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hızlı Kayıt Alanı -->
+    <section class="bg-white dark:bg-warm-900 rounded-3xl p-4 shadow-sm border border-stone-200/70 dark:border-stone-800 space-y-4">
+      <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-stone-100 dark:bg-stone-800/90">
+        <button type="button" id="tab-feed" onclick="switchEntryCategory('feed')"
+          class="py-3 px-3 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 bg-amber-500 text-white shadow-xs">
+          <span>🍼</span>
+          <span>Beslenme Ekle</span>
+        </button>
+        <button type="button" id="tab-diaper" onclick="switchEntryCategory('diaper')"
+          class="py-3 px-3 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 text-stone-600 dark:text-stone-300">
+          <span>🧷</span>
+          <span>Alt Değişimi Ekle</span>
+        </button>
+      </div>
+
+      <!-- 1. BESLENME BÖLÜMÜ -->
+      <div id="feed-options-group" class="space-y-4">
+        <div class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border-2 border-amber-300/80 dark:border-amber-700/60 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="feed-exact-time" class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+              <span>🍼</span>
+              <span>Beslenme Saati</span>
+            </label>
+            <button type="button" onclick="setNowFeedTime()"
+              class="px-3 py-1.5 rounded-xl bg-white dark:bg-warm-900 border border-amber-300 dark:border-amber-700 text-xs font-extrabold text-amber-800 dark:text-amber-300 hover:bg-amber-100 active:scale-95 transition shadow-2xs">
+              Şu Anki Saat
+            </button>
+          </div>
+
+          <input type="time" id="feed-exact-time"
+            class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-warm-900 border border-amber-300 dark:border-amber-700 text-2xl sm:text-3xl font-black text-center tracking-wider text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs" />
+        </div>
+
+        <!-- Emzirme (Göğüs) -->
+        <div class="p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+              <span>🤱</span>
+              <span>Emzirme (Göğüs)</span>
+            </span>
+            <span class="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Tek tıkla kaydet</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="quickSaveFeed('Sol Göğüs')"
+              class="py-3 px-2 rounded-2xl border-2 border-amber-300/80 dark:border-amber-700/60 bg-white dark:bg-warm-900 hover:bg-amber-500 hover:text-white hover:border-amber-500 text-stone-800 dark:text-stone-100 text-xs font-extrabold transition flex flex-col items-center justify-center gap-1 active:scale-95 shadow-2xs">
+              <span class="text-base">🤱</span>
+              <span>Sol Göğüs</span>
+            </button>
+            <button type="button" onclick="quickSaveFeed('Sağ Göğüs')"
+              class="py-3 px-2 rounded-2xl border-2 border-amber-300/80 dark:border-amber-700/60 bg-white dark:bg-warm-900 hover:bg-amber-500 hover:text-white hover:border-amber-500 text-stone-800 dark:text-stone-100 text-xs font-extrabold transition flex flex-col items-center justify-center gap-1 active:scale-95 shadow-2xs">
+              <span class="text-base">🤱</span>
+              <span>Sağ Göğüs</span>
+            </button>
+            <button type="button" onclick="quickSaveFeed('Her İkisi')"
+              class="py-3 px-2 rounded-2xl border-2 border-amber-300/80 dark:border-amber-700/60 bg-white dark:bg-warm-900 hover:bg-amber-500 hover:text-white hover:border-amber-500 text-stone-800 dark:text-stone-100 text-xs font-extrabold transition flex flex-col items-center justify-center gap-1 active:scale-95 shadow-2xs">
+              <span class="text-base">🤱✨</span>
+              <span>Her İkisi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Biberonla Beslenme -->
+        <div class="p-3 rounded-2xl bg-orange-50/70 dark:bg-orange-950/25 border border-orange-200/80 dark:border-orange-800/40 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-orange-900 dark:text-orange-300 flex items-center gap-1.5">
+              <span>🍼</span>
+              <span>Biberonla Beslenme</span>
+            </span>
+            <span class="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Anne Sütü / Mama</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="selectBottleType('Biberon (Anne Sütü)')" id="btn-bottle-breastmilk"
+              class="py-3 px-2.5 rounded-2xl border-2 border-orange-500 bg-orange-500 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs">
+              <span>🍼</span>
+              <span>Biberon (Anne Sütü)</span>
+            </button>
+            <button type="button" onclick="selectBottleType('Biberon (Mama)')" id="btn-bottle-formula"
+              class="py-3 px-2.5 rounded-2xl border-2 border-orange-300/80 dark:border-orange-700/60 bg-white dark:bg-warm-900 text-stone-800 dark:text-stone-100 text-xs font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs">
+              <span>🥛</span>
+              <span>Biberon (Mama)</span>
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <span class="block text-[11px] font-bold text-stone-600 dark:text-stone-300">Hızlı Miktar (Tek tıkla kaydet) veya ml girin:</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="quickSaveBottleWithMl(30)"
+                class="py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-xs font-black text-orange-800 dark:text-orange-300 hover:bg-orange-500 hover:text-white active:scale-95 transition">
+                30 ml
+              </button>
+              <button type="button" onclick="quickSaveBottleWithMl(40)"
+                class="py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-xs font-black text-orange-800 dark:text-orange-300 hover:bg-orange-500 hover:text-white active:scale-95 transition">
+                40 ml
+              </button>
+              <button type="button" onclick="quickSaveBottleWithMl(50)"
+                class="py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-xs font-black text-orange-800 dark:text-orange-300 hover:bg-orange-500 hover:text-white active:scale-95 transition">
+                50 ml
+              </button>
+              <button type="button" onclick="quickSaveBottleWithMl(60)"
+                class="py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-xs font-black text-orange-800 dark:text-orange-300 hover:bg-orange-500 hover:text-white active:scale-95 transition">
+                60 ml
+              </button>
+              <button type="button" onclick="quickSaveBottleWithMl(90)"
+                class="py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-xs font-black text-orange-800 dark:text-orange-300 hover:bg-orange-500 hover:text-white active:scale-95 transition">
+                90 ml
+              </button>
+              <button type="button" onclick="quickSaveBottleWithMl(120)"
+                class="py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-xs font-black text-orange-800 dark:text-orange-300 hover:bg-orange-500 hover:text-white active:scale-95 transition">
+                120 ml
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 pt-0.5">
+              <input type="number" id="entry-ml" min="5" max="500" step="5" placeholder="Farklı ml (Örn: 75)"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-warm-900 border border-orange-300 dark:border-orange-700 text-sm font-extrabold text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              <button type="button" onclick="saveBottleFromInput()"
+                class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white text-xs font-black shrink-0 shadow-xs transition">
+                Biberon Kaydet
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ALT DEĞİŞİMİ (BEZ) BÖLÜMÜ (AYRI BAĞIMSIZ SAAT İLE) -->
+      <div id="diaper-options-group" class="hidden space-y-4">
+        <div class="p-3.5 rounded-2xl bg-sky-50/95 dark:bg-sky-950/35 border-2 border-sky-300/80 dark:border-sky-700/60 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="diaper-exact-time" class="text-xs sm:text-sm font-extrabold text-sky-950 dark:text-sky-200 flex items-center gap-1.5">
+              <span>🧷</span>
+              <span>Bez Değişim Saati (Ayrı Saat)</span>
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="clearDiaperTime()"
+                class="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-[11px] font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-200 active:scale-95 transition">
+                Temizle
+              </button>
+              <button type="button" onclick="setNowDiaperTime()"
+                class="px-3 py-1.5 rounded-xl bg-white dark:bg-warm-900 border border-sky-300 dark:border-sky-700 text-xs font-extrabold text-sky-800 dark:text-sky-300 hover:bg-sky-100 active:scale-95 transition shadow-2xs">
+                Şu Anki Saat
+              </button>
+            </div>
+          </div>
+
+          <input type="time" id="diaper-exact-time"
+            class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-warm-900 border border-sky-300 dark:border-sky-700 text-2xl sm:text-3xl font-black text-center tracking-wider text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-2xs" />
+          <p class="text-[11px] font-medium text-sky-900/80 dark:text-sky-300/80 text-center">
+            Bez saati beslenme saatinden tamamen bağımsızdır. Saati seçip aşağıdaki bez türüne dokunun.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-sky-50/70 dark:bg-sky-950/25 border border-sky-200/80 dark:border-sky-800/40 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-sky-900 dark:text-sky-300 flex items-center gap-1.5">
+              <span>🧷</span>
+              <span>Bez Türünü Seçip Kaydet</span>
+            </span>
+            <span class="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Yukarıdaki saatle kaydeder</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="quickSaveDiaper('Çişli Bez')"
+              class="py-3.5 px-2 rounded-2xl border-2 border-sky-300/80 dark:border-sky-700/60 bg-white dark:bg-warm-900 hover:bg-sky-500 hover:text-white hover:border-sky-500 text-stone-800 dark:text-stone-100 text-xs sm:text-sm font-extrabold transition flex flex-col items-center gap-1 active:scale-95 shadow-2xs">
+              <span class="text-base">💧</span>
+              <span>Çişli Bez</span>
+            </button>
+            <button type="button" onclick="quickSaveDiaper('Kakalı Bez')"
+              class="py-3.5 px-2 rounded-2xl border-2 border-sky-300/80 dark:border-sky-700/60 bg-white dark:bg-warm-900 hover:bg-sky-500 hover:text-white hover:border-sky-500 text-stone-800 dark:text-stone-100 text-xs sm:text-sm font-extrabold transition flex flex-col items-center gap-1 active:scale-95 shadow-2xs">
+              <span class="text-base">💩</span>
+              <span>Kakalı Bez</span>
+            </button>
+            <button type="button" onclick="quickSaveDiaper('İkisi Birden')"
+              class="py-3.5 px-2 rounded-2xl border-2 border-sky-300/80 dark:border-sky-700/60 bg-white dark:bg-warm-900 hover:bg-sky-500 hover:text-white hover:border-sky-500 text-stone-800 dark:text-stone-100 text-xs sm:text-sm font-extrabold transition flex flex-col items-center gap-1 active:scale-95 shadow-2xs">
+              <span class="text-base">💧💩</span>
+              <span>İkisi Birden</span>
+            </button>
+          </div>
+
+          <div class="pt-1 space-y-1.5">
+            <span class="block text-[11px] font-bold text-stone-600 dark:text-stone-300">
+              İsteğe Bağlı Hızlı Etiket (Dokununca nota eklenir):
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="appendDiaperTag('Sarı kaka')"
+                class="px-2.5 py-1.5 rounded-xl bg-amber-100/90 dark:bg-amber-900/40 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-extrabold text-amber-900 dark:text-amber-200 hover:bg-amber-200 active:scale-95 transition">
+                🟡 Sarı kaka
+              </button>
+              <button type="button" onclick="appendDiaperTag('Yeşil kaka')"
+                class="px-2.5 py-1.5 rounded-xl bg-emerald-100/90 dark:bg-emerald-900/40 border border-emerald-300/80 dark:border-emerald-700/60 text-[11px] font-extrabold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-200 active:scale-95 transition">
+                🟢 Yeşil kaka
+              </button>
+              <button type="button" onclick="appendDiaperTag('Sulu kaka')"
+                class="px-2.5 py-1.5 rounded-xl bg-orange-100/90 dark:bg-orange-900/40 border border-orange-300/80 dark:border-orange-700/60 text-[11px] font-extrabold text-orange-900 dark:text-orange-200 hover:bg-orange-200 active:scale-95 transition">
+                💦 Sulu kaka
+              </button>
+              <button type="button" onclick="appendDiaperTag('Bol çişli')"
+                class="px-2.5 py-1.5 rounded-xl bg-sky-100/90 dark:bg-sky-900/40 border border-sky-300/80 dark:border-sky-700/60 text-[11px] font-extrabold text-sky-900 dark:text-sky-200 hover:bg-sky-200 active:scale-95 transition">
+                💧 Bol çişli
+              </button>
+              <button type="button" onclick="appendDiaperTag('Az çişli')"
+                class="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-[11px] font-extrabold text-stone-700 dark:text-stone-200 hover:bg-stone-200 active:scale-95 transition">
+                🔹 Az çişli
+              </button>
+              <button type="button" onclick="appendDiaperTag('Pişik kremi sürüldü')"
+                class="px-2.5 py-1.5 rounded-xl bg-purple-100/90 dark:bg-purple-900/40 border border-purple-300/80 dark:border-purple-700/60 text-[11px] font-extrabold text-purple-900 dark:text-purple-200 hover:bg-purple-200 active:scale-95 transition">
+                🧴 Pişik kremi
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ortak İsteğe Bağlı Kısa Not Alanı -->
+      <div class="space-y-1.5">
+        <label for="entry-note" id="entry-note-label" class="block text-xs font-bold text-stone-600 dark:text-stone-300">
+          Kısa Not (İsteğe Bağlı - Butona basmadan önce yazabilirsiniz)
+        </label>
+        <input type="text" id="entry-note" placeholder="Örn: gaz çıkardı, uykulu emdi..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm text-stone-800 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      </div>
+    </section>
+
+    <!-- Günlük Zaman Çizelgesi -->
+    <section class="bg-white dark:bg-warm-900 rounded-3xl p-4 shadow-sm border border-stone-200/70 dark:border-stone-800 space-y-3 overflow-hidden">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="text-sm font-extrabold text-stone-900 dark:text-white truncate">Günlük Zaman Çizelgesi</h2>
+          <p class="text-[11px] text-stone-500 dark:text-stone-400 truncate">Kayıtlar saat sırasına göre listelenir</p>
+        </div>
+        <span id="timeline-total-badge" class="px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-[11px] font-extrabold text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0">
+          0 kayıt
+        </span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-2xl text-xs font-extrabold w-full">
+        <button type="button" onclick="setFilter('all')" id="filter-all"
+          class="w-full py-2 px-1.5 rounded-xl text-center whitespace-nowrap truncate transition">
+          Tümü
+        </button>
+        <button type="button" onclick="setFilter('feed')" id="filter-feed"
+          class="w-full py-2 px-1.5 rounded-xl text-center whitespace-nowrap truncate transition">
+          Beslenme
+        </button>
+        <button type="button" onclick="setFilter('diaper')" id="filter-diaper"
+          class="w-full py-2 px-1.5 rounded-xl text-center whitespace-nowrap truncate transition">
+          Alt Değişimi
+        </button>
+      </div>
+
+      <div id="records-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Saati ve Kaydı Düzenleme Modalı -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-warm-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="edit-modal-title" class="text-base font-extrabold text-stone-900 dark:text-white">Kaydı ve Saati Düzenle</h3>
+        <button onclick="closeEditModal()" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800">
+          ✕
+        </button>
+      </div>
+
+      <form id="edit-form" onsubmit="saveEditedRecord(event)" class="space-y-4">
+        <input type="hidden" id="edit-record-id" />
+        <input type="hidden" id="edit-record-type" />
+
+        <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 space-y-1.5">
+          <label for="edit-record-time" class="block text-xs font-extrabold text-amber-900 dark:text-amber-200">
+            Tam Saat (Saat Kaçta?)
+          </label>
+          <input type="time" id="edit-record-time" required
+            class="w-full px-4 py-3 rounded-xl bg-white dark:bg-warm-900 border border-amber-300 dark:border-amber-700 text-2xl font-black text-center text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-stone-600 dark:text-stone-300">Tür</label>
+          <div id="edit-subtype-container" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div id="edit-ml-wrapper" class="hidden space-y-1.5">
+          <label for="edit-record-ml" class="block text-xs font-bold text-stone-600 dark:text-stone-300">Biberon Miktarı (ml)</label>
+          <input type="number" id="edit-record-ml" min="5" max="500" step="5" placeholder="Örn: 60"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="edit-record-date" class="block text-xs font-bold text-stone-600 dark:text-stone-300">Tarih</label>
+            <input type="date" id="edit-record-date" required
+              class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div class="space-y-1">
+            <label for="edit-record-note" class="block text-xs font-bold text-stone-600 dark:text-stone-300">Not</label>
+            <input type="text" id="edit-record-note" placeholder="Kısa not..."
+              class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()"
+            class="flex-1 py-3 rounded-2xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-sm">
+            İptal
+          </button>
+          <button type="submit"
+            class="flex-1 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-md">
+            Değişiklikleri Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Paylaşım ve Yedekleme Modalı -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-warm-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-stone-900 dark:text-white">Yedekleme & Veri Aktarımı</h3>
+        <button onclick="closeBackupModal()" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 space-y-1">
+        <div class="flex items-center justify-between text-xs font-extrabold text-amber-950 dark:text-amber-200">
+          <span>Toplam Kayıtlı Veri:</span>
+          <span id="backup-total-records">0 kayıt</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-medium text-stone-600 dark:text-stone-300">
+          <span>Son Yedekleme Zamanı:</span>
+          <span id="last-backup-label">Henüz yedek alınmadı</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <button onclick="shareDailySummary()"
+          class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
+          <span>💬 Günün Özetini WhatsApp / Metin Paylaş</span>
+        </button>
+
+        <button onclick="exportJSON()"
+          class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
+          <span>💾 Tam Yedek Dosyası İndir (JSON)</span>
+        </button>
+
+        <button onclick="copyBackupCode()"
+          class="w-full py-3 px-4 rounded-2xl bg-stone-800 dark:bg-stone-700 hover:bg-stone-900 text-white font-bold text-sm flex items-center justify-center gap-2">
+          <span>📋 Yedek Kodunu Panoya Kopyala (WhatsApp'a Yapıştır)</span>
+        </button>
+
+        <button onclick="exportCSV()"
+          class="w-full py-3 px-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+          <span>📊 Excel / CSV Olarak İndir</span>
+        </button>
+
+        <hr class="border-stone-200 dark:border-stone-800 my-1" />
+
+        <p class="text-xs font-extrabold text-stone-700 dark:text-stone-200">Yedekten Geri Yükle:</p>
+
+        <label class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer hover:bg-stone-50 dark:hover:bg-stone-800/50">
+          <span>📂 Yedek Dosyası Seç (.json)</span>
+          <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+        </label>
+
+        <div class="space-y-1.5 pt-1">
+          <textarea id="paste-backup-input" rows="2" placeholder="Kopyaladığınız yedek kodunu buraya yapıştırıp 'Kodu Yükle'ye basın..."
+            class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs text-stone-800 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+          <button type="button" onclick="importFromPastedText()"
+            class="w-full py-2.5 px-4 rounded-xl bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-100 font-extrabold text-xs transition">
+            📥 Yapıştırılan Yedek Kodunu Yükle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. SABİTLER VE DURUM (STATE)
+    // ==========================================
+    const STORAGE_KEY = 'doga_bebek_takip_v2';
+    const THEME_KEY = 'doga_bebek_theme';
+    const LAST_BACKUP_KEY = 'doga_bebek_last_backup';
+
+    let records = [];
+    let selectedDate = getLocalDateString(new Date());
+    let activeCategory = 'feed';
+    let selectedBottleType = 'Biberon (Anne Sütü)';
+    let editModalSubtype = '';
+    let currentFilter = 'all';
+    let pendingDeleteId = null;
+
+    const BOTTLE_SUBTYPES = ['Biberon (Anne Sütü)', 'Biberon (Mama)', 'Biberon (ml)'];
+    const FEED_EDIT_OPTIONS = ['Sol Göğüs', 'Sağ Göğüs', 'Her İkisi', 'Biberon (Anne Sütü)', 'Biberon (Mama)'];
+    const DIAPER_EDIT_OPTIONS = ['Çişli Bez', 'Kakalı Bez', 'İkisi Birden'];
+
+    function isBottleSubtype(subtype) {
+      return BOTTLE_SUBTYPES.includes(subtype) || (subtype && subtype.startsWith('Biberon'));
+    }
+
+    // ==========================================
+    // 2. UYGULAMA BAŞLATMA VE PWA MANIFEST
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      setupPWAManifest();
+      loadRecords();
+      setNowFeedTime();
+      clearDiaperTime();
+      switchEntryCategory('feed');
+      renderAll();
+    });
+
+    function setupPWAManifest() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#f59e0b"/><circle cx="96" cy="96" r="54" fill="#fffbeb"/><circle cx="78" cy="88" r="6" fill="#78350f"/><circle cx="114" cy="88" r="6" fill="#78350f"/><path d="M78 112c6 8 30 8 36 0" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/></svg>`;
+        const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+        document.getElementById('apple-icon').setAttribute('href', iconDataUri);
+
+        const manifest = {
+          name: 'Doğa Bebek Takip',
+          short_name: 'Doğa Takip',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#fdfbf7',
+          theme_color: '#f59e0b',
+          icons: [{ src: iconDataUri, sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const manifestUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        document.getElementById('manifest-link').setAttribute('href', manifestUri);
+      } catch (e) {
+        console.warn('Manifest ayarlanamadı:', e);
+      }
+    }
+
+    // ==========================================
+    // 3. TEMA YÖNETİMİ
+    // ==========================================
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    // ==========================================
+    // 4. LOCALSTORAGE VERİ YÖNETİMİ
+    // ==========================================
+    function loadRecords() {
+      try {
+        const v2Raw = localStorage.getItem(STORAGE_KEY);
+        if (v2Raw) {
+          records = JSON.parse(v2Raw);
+        } else {
+          const v1Raw = localStorage.getItem('doga_bebek_takip_v1');
+          records = v1Raw ? JSON.parse(v1Raw) : [];
+          if (records.length > 0) persistRecords();
+        }
+      } catch (e) {
+        console.error('Veri yükleme hatası:', e);
+        records = [];
+      }
+    }
+
+    function persistRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        showToast('Kayıt sırasında depolama hatası oluştu!', 'error');
+      }
+    }
+
+    // ==========================================
+    // 5. TARİH VE SAAT FORMATLAMA
+    // ==========================================
+    function getLocalDateString(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getLocalTimeString(dateObj) {
+      const h = String(dateObj.getHours()).padStart(2, '0');
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${h}:${min}`;
+    }
+
+    function formatTurkishFullDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const months = [
+        'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+        'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+      ];
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    function formatHeaderDateLabel(dateStr) {
+      const todayStr = getLocalDateString(new Date());
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      const yestStr = getLocalDateString(yest);
+
+      const fullTurkish = formatTurkishFullDate(dateStr);
+      if (dateStr === todayStr) return `Bugün (${fullTurkish})`;
+      if (dateStr === yestStr) return `Dün (${fullTurkish})`;
+      return fullTurkish;
+    }
+
+    function shiftDate(delta) {
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + delta);
+      selectedDate = getLocalDateString(dt);
+      renderAll();
+    }
+
+    function onDateInputChange(val) {
+      if (!val) return;
+      selectedDate = val;
+      renderAll();
+    }
+
+    function updateDateUI() {
+      const todayStr = getLocalDateString(new Date());
+      document.getElementById('date-picker').value = selectedDate;
+      document.getElementById('selected-date-label').textContent = formatHeaderDateLabel(selectedDate);
+
+      const isToday = selectedDate === todayStr;
+      document.getElementById('feed-card-title').textContent = isToday
+        ? 'Bugünkü Beslenme'
+        : `${formatTurkishFullDate(selectedDate)} Beslenme`;
+      document.getElementById('diaper-card-title').textContent = isToday
+        ? 'Bugünkü Alt Değişimi'
+        : `${formatTurkishFullDate(selectedDate)} Alt Değişimi`;
+    }
+
+    // ==========================================
+    // 6. BAĞIMSIZ SAAT GİRİŞLERİ VE KAYIT İŞLEMLERİ
+    // ==========================================
+    function setNowFeedTime() {
+      const feedTimeInput = document.getElementById('feed-exact-time');
+      if (feedTimeInput) {
+        feedTimeInput.value = getLocalTimeString(new Date());
+      }
+    }
+
+    function setNowDiaperTime() {
+      const diaperTimeInput = document.getElementById('diaper-exact-time');
+      if (diaperTimeInput) {
+        diaperTimeInput.value = getLocalTimeString(new Date());
+      }
+    }
+
+    function clearDiaperTime() {
+      const diaperTimeInput = document.getElementById('diaper-exact-time');
+      if (diaperTimeInput) {
+        diaperTimeInput.value = '';
+      }
+    }
+
+    function switchEntryCategory(cat) {
+      activeCategory = cat;
+      const tabFeed = document.getElementById('tab-feed');
+      const tabDiaper = document.getElementById('tab-diaper');
+      const feedGroup = document.getElementById('feed-options-group');
+      const diaperGroup = document.getElementById('diaper-options-group');
+      const noteLabel = document.getElementById('entry-note-label');
+      const noteInput = document.getElementById('entry-note');
+
+      if (cat === 'feed') {
+        tabFeed.className = 'py-3 px-3 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 bg-amber-500 text-white shadow-xs';
+        tabDiaper.className = 'py-3 px-3 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 text-stone-600 dark:text-stone-300';
+
+        if (!document.getElementById('feed-exact-time').value) {
+          setNowFeedTime();
+        }
+
+        noteLabel.textContent = 'Kısa Not (İsteğe Bağlı - Butona basmadan önce yazabilirsiniz)';
+        noteInput.placeholder = 'Örn: gaz çıkardı, uykulu emdi...';
+
+        feedGroup.classList.remove('hidden');
+        diaperGroup.classList.add('hidden');
+        selectBottleType(selectedBottleType);
+      } else {
+        tabDiaper.className = 'py-3 px-3 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 bg-sky-500 text-white shadow-xs';
+        tabFeed.className = 'py-3 px-3 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 text-stone-600 dark:text-stone-300';
+
+        noteLabel.textContent = 'Renk / Kısa Not (İsteğe Bağlı - Butona basmadan önce yazabilirsiniz)';
+        noteInput.placeholder = 'Örn: hardal sarısı, bol çişli...';
+
+        diaperGroup.classList.remove('hidden');
+        feedGroup.classList.add('hidden');
+      }
+    }
+
+    function selectBottleType(typeLabel) {
+      selectedBottleType = typeLabel;
+      const btnBm = document.getElementById('btn-bottle-breastmilk');
+      const btnFormula = document.getElementById('btn-bottle-formula');
+
+      const activeCls = 'py-3 px-2.5 rounded-2xl border-2 border-orange-500 bg-orange-500 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs';
+      const inactiveCls = 'py-3 px-2.5 rounded-2xl border-2 border-orange-300/80 dark:border-orange-700/60 bg-white dark:bg-warm-900 text-stone-800 dark:text-stone-100 text-xs font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs';
+
+      if (typeLabel === 'Biberon (Anne Sütü)') {
+        btnBm.className = activeCls;
+        btnFormula.className = inactiveCls;
+      } else {
+        btnFormula.className = activeCls;
+        btnBm.className = inactiveCls;
+      }
+    }
+
+    function createAndSaveRecord(type, subtype, mlVal = null) {
+      const timeInputEl = type === 'diaper'
+        ? document.getElementById('diaper-exact-time')
+        : document.getElementById('feed-exact-time');
+
+      const timeStr = timeInputEl ? timeInputEl.value : '';
+
+      if (!timeStr) {
+        if (type === 'diaper') {
+          showToast('Lütfen önce bez değişim saatini girin veya "Şu Anki Saat"e basın.', 'error');
+        } else {
+          showToast('Lütfen beslenme saatini girin.', 'error');
+        }
+        if (timeInputEl) timeInputEl.focus();
+        return;
+      }
+
+      const note = document.getElementById('entry-note').value.trim();
+
+      const newRecord = {
+        id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type,
+        subtype,
+        ml: mlVal,
+        note,
+        date: selectedDate,
+        time: timeStr
+      };
+
+      records.push(newRecord);
+      persistRecords();
+
+      document.getElementById('entry-note').value = '';
+      if (type === 'feed') {
+        document.getElementById('entry-ml').value = '';
+      } else {
+        clearDiaperTime();
+      }
+
+      renderAll();
+      const emoji = type === 'diaper' ? '🧷' : (isBottleSubtype(subtype) ? '🍼' : '🤱');
+      const mlText = mlVal ? ` (${mlVal} ml)` : '';
+      showToast(`${emoji} Saat ${timeStr} - ${subtype}${mlText} kaydedildi!`);
+    }
+
+    function quickSaveFeed(breastSubtype) {
+      createAndSaveRecord('feed', breastSubtype, null);
+    }
+
+    function quickSaveBottleWithMl(mlAmount) {
+      createAndSaveRecord('feed', selectedBottleType, Number(mlAmount));
+    }
+
+    function saveBottleFromInput() {
+      const mlRaw = document.getElementById('entry-ml').value;
+      const mlVal = mlRaw && Number(mlRaw) > 0 ? Number(mlRaw) : null;
+      createAndSaveRecord('feed', selectedBottleType, mlVal);
+    }
+
+    function quickSaveDiaper(diaperSubtype) {
+      createAndSaveRecord('diaper', diaperSubtype, null);
+    }
+
+    function appendDiaperTag(tagText) {
+      const noteInput = document.getElementById('entry-note');
+      const current = noteInput.value.trim();
+      if (!current) {
+        noteInput.value = tagText;
+      } else if (!current.toLowerCase().includes(tagText.toLowerCase())) {
+        noteInput.value = `${current}, ${tagText}`;
+      }
+    }
+
+    // ==========================================
+    // 7. ÖZET KARTLAR VE KRONOLOJİK LİSTE
+    // ==========================================
+    function sortRecordsChronologically(list) {
+      return [...list].sort((a, b) => a.time.localeCompare(b.time));
+    }
+
+    function renderAll() {
+      updateDateUI();
+      updateSummaryCards();
+      renderRecordsList();
+    }
+
+    function updateSummaryCards() {
+      const dayRecords = records.filter(r => r.date === selectedDate);
+      const dayFeeds = sortRecordsChronologically(dayRecords.filter(r => r.type === 'feed'));
+      const dayDiapers = sortRecordsChronologically(dayRecords.filter(r => r.type === 'diaper'));
+
+      document.getElementById('feed-count').textContent = dayFeeds.length;
+      if (dayFeeds.length > 0) {
+        const breastCount = dayFeeds.filter(f => !isBottleSubtype(f.subtype)).length;
+        const bottleList = dayFeeds.filter(f => isBottleSubtype(f.subtype));
+        const totalMl = bottleList.reduce((sum, f) => sum + (f.ml || 0), 0);
+
+        const parts = [];
+        if (breastCount > 0) parts.push(`${breastCount} göğüs`);
+        if (bottleList.length > 0) {
+          parts.push(`${bottleList.length} biberon${totalMl > 0 ? ` (${totalMl} ml)` : ''}`);
+        }
+        document.getElementById('feed-breakdown').textContent = parts.join(' • ');
+        document.getElementById('last-feed-time').textContent = dayFeeds[dayFeeds.length - 1].time;
+      } else {
+        document.getElementById('feed-breakdown').textContent = 'Henüz kayıt yok';
+        document.getElementById('last-feed-time').textContent = '—';
+      }
+
+      document.getElementById('diaper-count').textContent = dayDiapers.length;
+      const onlyPee = dayDiapers.filter(d => d.subtype === 'Çişli Bez').length;
+      const onlyPoop = dayDiapers.filter(d => d.subtype === 'Kakalı Bez').length;
+      const bothCount = dayDiapers.filter(d => d.subtype === 'İkisi Birden').length;
+      const totalPee = onlyPee + bothCount;
+      const totalPoop = onlyPoop + bothCount;
+      document.getElementById('diaper-breakdown').textContent = dayDiapers.length > 0
+        ? `${totalPee} çiş • ${totalPoop} kaka${bothCount > 0 ? ` (${bothCount} ikisi)` : ''}`
+        : 'Henüz kayıt yok';
+
+      if (dayDiapers.length > 0) {
+        document.getElementById('last-diaper-time').textContent = dayDiapers[dayDiapers.length - 1].time;
+      } else {
+        document.getElementById('last-diaper-time').textContent = '—';
+      }
+    }
+
+    function setFilter(filterVal) {
+      currentFilter = filterVal;
+      renderRecordsList();
+    }
+
+    function renderRecordsList() {
+      ['all', 'feed', 'diaper'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === currentFilter) {
+          btn.className = 'w-full py-2 px-1.5 rounded-xl text-center whitespace-nowrap truncate bg-white dark:bg-warm-900 text-stone-900 dark:text-white shadow-2xs transition';
+        } else {
+          btn.className = 'w-full py-2 px-1.5 rounded-xl text-center whitespace-nowrap truncate text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 transition';
+        }
+      });
+
+      const listEl = document.getElementById('records-list');
+      const dayAll = records.filter(r => r.date === selectedDate);
+      const dayFiltered = dayAll.filter(r => currentFilter === 'all' || r.type === currentFilter);
+
+      const badgeEl = document.getElementById('timeline-total-badge');
+      if (badgeEl) {
+        badgeEl.textContent = `${dayFiltered.length} kayıt`;
+      }
+
+      const chronological = sortRecordsChronologically(dayFiltered);
+
+      if (chronological.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-8 text-center space-y-1">
+            <p class="text-sm font-bold text-stone-500 dark:text-stone-400">Bu tarih için henüz kayıt yok</p>
+            <p class="text-xs text-stone-400 dark:text-stone-500">Yukarıdan beslenme veya alt değişimi eklediğinizde burada görünür.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = chronological.map(rec => {
+        const isFeed = rec.type === 'feed';
+        const isBottle = isFeed && isBottleSubtype(rec.subtype);
+        const icon = !isFeed ? '🧷' : (isBottle ? '🍼' : '🤱');
+        const timePillClass = !isFeed
+          ? 'bg-sky-500 text-white'
+          : (isBottle ? 'bg-orange-500 text-white' : 'bg-amber-500 text-white');
+
+        const badgeClass = !isFeed
+          ? 'bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200'
+          : (isBottle
+              ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-800 dark:text-orange-200'
+              : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200');
+        const badgeText = !isFeed ? 'Alt' : (isBottle ? 'Biberon' : 'Göğüs');
+
+        const details = [];
+        if (rec.ml) details.push(`${rec.ml} ml`);
+        if (rec.note) details.push(rec.note);
+
+        const isConfirmingDelete = pendingDeleteId === rec.id;
+
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/65 border border-stone-200/70 dark:border-stone-800 transition overflow-hidden">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="px-2.5 py-2 rounded-xl ${timePillClass} font-black text-sm sm:text-base tracking-tight shrink-0 shadow-2xs">
+                ${rec.time}
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs sm:text-sm shrink-0">${icon}</span>
+                  <span class="text-xs sm:text-sm font-extrabold text-stone-900 dark:text-white truncate">${rec.subtype}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap ${badgeClass}">${badgeText}</span>
+                </div>
+                ${details.length > 0
+                  ? `<p class="text-[11px] sm:text-xs font-medium text-stone-500 dark:text-stone-400 truncate mt-0.5">${details.join(' • ')}</p>`
+                  : ''
+                }
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openEditModal('${rec.id}')" title="Saati Düzenle"
+                class="px-2 py-2 rounded-xl bg-white dark:bg-warm-900 border border-stone-200 dark:border-stone-700 text-[11px] font-extrabold text-stone-700 dark:text-stone-200 hover:border-amber-400 whitespace-nowrap active:scale-95 transition">
+                Düzenle
+              </button>
+              <button type="button" onclick="requestDelete('${rec.id}')" title="Kaydı Sil"
+                class="px-2 py-2 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition ${
+                  isConfirmingDelete
+                    ? 'bg-red-500 text-white'
+                    : 'bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-red-100 hover:text-red-600'
+                }">
+                ${isConfirmingDelete ? 'Sil?' : 'Sil'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 8. SAATİ VE KAYDI DÜZENLEME MODALI
+    // ==========================================
+    function openEditModal(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('edit-record-id').value = rec.id;
+      document.getElementById('edit-record-type').value = rec.type;
+      document.getElementById('edit-record-time').value = rec.time;
+      document.getElementById('edit-record-date').value = rec.date;
+      document.getElementById('edit-record-note').value = rec.note || '';
+      document.getElementById('edit-record-ml').value = rec.ml || '';
+
+      document.getElementById('edit-modal-title').textContent =
+        rec.type === 'feed' ? 'Beslenme Saatini Düzenle' : 'Alt Değişimi Saatini Düzenle';
+
+      const options = rec.type === 'feed' ? FEED_EDIT_OPTIONS : DIAPER_EDIT_OPTIONS;
+      const finalOptions = (rec.type === 'feed' && !options.includes(rec.subtype))
+        ? [...options, rec.subtype]
+        : options;
+
+      renderEditModalSubtypes(finalOptions, rec.subtype, rec.type);
+
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderEditModalSubtypes(options, selectedVal, type) {
+      editModalSubtype = selectedVal;
+      const container = document.getElementById('edit-subtype-container');
+      container.innerHTML = options.map(opt => {
+        const isSel = opt === editModalSubtype;
+        const activeColor = type === 'feed'
+          ? (isBottleSubtype(opt) ? 'bg-orange-500 border-orange-500 text-white' : 'bg-amber-500 border-amber-500 text-white')
+          : 'bg-sky-500 border-sky-500 text-white';
+        return `
+          <button type="button" onclick="selectEditModalSubtype('${opt}')"
+            class="edit-sub-btn py-2.5 px-3 rounded-xl text-xs font-extrabold border transition text-center ${
+              isSel ? activeColor : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-200 dark:border-stone-700'
+            }">
+            ${opt}
+          </button>
+        `;
+      }).join('');
+
+      const mlWrap = document.getElementById('edit-ml-wrapper');
+      if (type === 'feed' && isBottleSubtype(editModalSubtype)) {
+        mlWrap.classList.remove('hidden');
+      } else {
+        mlWrap.classList.add('hidden');
+      }
+    }
+
+    function selectEditModalSubtype(val) {
+      const type = document.getElementById('edit-record-type').value;
+      const options = type === 'feed' ? FEED_EDIT_OPTIONS : DIAPER_EDIT_OPTIONS;
+      renderEditModalSubtypes(options, val, type);
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedRecord(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-record-id').value;
+      const idx = records.findIndex(r => r.id === id);
+      if (idx === -1) return;
+
+      const type = records[idx].type;
+      const time = document.getElementById('edit-record-time').value;
+      const date = document.getElementById('edit-record-date').value;
+      const note = document.getElementById('edit-record-note').value.trim();
+      const mlRaw = document.getElementById('edit-record-ml').value;
+
+      records[idx] = {
+        ...records[idx],
+        time,
+        date,
+        subtype: editModalSubtype,
+        ml: (type === 'feed' && isBottleSubtype(editModalSubtype) && mlRaw) ? Number(mlRaw) : null,
+        note
+      };
+
+      selectedDate = date;
+      persistRecords();
+      closeEditModal();
+      renderAll();
+      showToast(`Saat ${time} olarak güncellendi.`);
+    }
+
+    function requestDelete(id) {
+      if (pendingDeleteId === id) {
+        records = records.filter(r => r.id !== id);
+        pendingDeleteId = null;
+        persistRecords();
+        renderAll();
+        showToast('Kayıt silindi.');
+      } else {
+        pendingDeleteId = id;
+        renderRecordsList();
+        setTimeout(() => {
+          if (pendingDeleteId === id) {
+            pendingDeleteId = null;
+            renderRecordsList();
+          }
+        }, 3500);
+      }
+    }
+
+    // ==========================================
+    // 9. PAYLAŞIM, CSV VE JSON YEDEKLEME
+    // ==========================================
+    function openBackupModal() {
+      document.getElementById('backup-total-records').textContent = `${records.length} kayıt`;
+      const lastBackup = localStorage.getItem(LAST_BACKUP_KEY);
+      document.getElementById('last-backup-label').textContent = lastBackup || 'Henüz yedek alınmadı';
+
+      const m = document.getElementById('backup-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeBackupModal() {
+      const m = document.getElementById('backup-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function recordBackupTimestamp() {
+      const now = new Date();
+      const stamp = `${formatTurkishFullDate(getLocalDateString(now))} ${getLocalTimeString(now)}`;
+      localStorage.setItem(LAST_BACKUP_KEY, stamp);
+      const lbl = document.getElementById('last-backup-label');
+      if (lbl) lbl.textContent = stamp;
+    }
+
+    function shareDailySummary() {
+      const dayRecs = sortRecordsChronologically(records.filter(r => r.date === selectedDate));
+      const feeds = dayRecs.filter(r => r.type === 'feed');
+      const diapers = dayRecs.filter(r => r.type === 'diaper');
+      const peeCount = diapers.filter(d => d.subtype === 'Çişli Bez' || d.subtype === 'İkisi Birden').length;
+      const poopCount = diapers.filter(d => d.subtype === 'Kakalı Bez' || d.subtype === 'İkisi Birden').length;
+
+      let text = `👶 Doğa Bebek Günlük Saat Çizelgesi (${formatTurkishFullDate(selectedDate)})\n`;
+      text += `🍼 Toplam Beslenme: ${feeds.length} kez\n`;
+      text += `🧷 Toplam Alt Değişimi: ${diapers.length} kez (${peeCount} çiş, ${poopCount} kaka)\n\n`;
+
+      if (dayRecs.length === 0) {
+        text += `Henüz kayıt girilmedi.`;
+      } else {
+        text += `Saatlik Liste:\n`;
+        dayRecs.forEach(r => {
+          const icon = r.type === 'feed' ? '🍼' : '🧷';
+          const extra = [r.ml ? `${r.ml} ml` : '', r.note || ''].filter(Boolean).join(', ');
+          text += `• ${r.time} - ${icon} ${r.subtype}${extra ? ` (${extra})` : ''}\n`;
+        });
+      }
+
+      if (navigator.share) {
+        navigator.share({ title: 'Doğa Bebek Takip Özeti', text }).catch(() => {});
+      } else {
+        copyTextToClipboard(text);
+        showToast('Günün saatli özeti panoya kopyalandı!');
+      }
+      closeBackupModal();
+    }
+
+    function exportCSV() {
+      const headers = ['Tarih', 'Saat', 'Kategori', 'Detay', 'Miktar_ml', 'Not'];
+      const sortedAll = [...records].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      const rows = sortedAll.map(r => [
+        r.date,
+        r.time,
+        r.type === 'feed' ? 'Beslenme' : 'Alt Değişimi',
+        `"${(r.subtype || '').replace(/"/g, '""')}"`,
+        r.ml || '',
+        `"${(r.note || '').replace(/"/g, '""')}"`
+      ].join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      downloadFile(csvContent, `doga_bebek_saat_takip_${selectedDate}.csv`, 'text/csv;charset=utf-8;');
+      recordBackupTimestamp();
+      showToast('Excel / CSV dosyası indirildi.');
+    }
+
+    function exportJSON() {
+      const payload = { baby: 'Doğa', version: 2, exportedAt: new Date().toISOString(), records };
+      downloadFile(JSON.stringify(payload, null, 2), `doga_bebek_yedek_${selectedDate}.json`, 'application/json');
+      recordBackupTimestamp();
+      showToast('Tam yedek dosyası (JSON) indirildi.');
+    }
+
+    function copyBackupCode() {
+      const payload = { baby: 'Doğa', version: 2, exportedAt: new Date().toISOString(), records };
+      const jsonStr = JSON.stringify(payload);
+      copyTextToClipboard(jsonStr);
+      recordBackupTimestamp();
+      showToast(`${records.length} kayıtlık yedek kodu panoya kopyalandı!`);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function mergeImportedList(importedList) {
+      const existingIds = new Set(records.map(r => r.id));
+      let added = 0;
+      importedList.forEach(item => {
+        if (item && item.time && item.date) {
+          const recId = item.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+          if (!existingIds.has(recId)) {
+            records.push({ ...item, id: recId });
+            existingIds.add(recId);
+            added++;
+          }
+        }
+      });
+      persistRecords();
+      renderAll();
+      return added;
+    }
+
+    function importJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedList = Array.isArray(parsed) ? parsed : parsed.records;
+          if (!Array.isArray(importedList)) throw new Error('Geçersiz format');
+
+          const added = mergeImportedList(importedList);
+          closeBackupModal();
+          showToast(`${added} kayıt yedekten başarıyla yüklendi!`);
+        } catch (err) {
+          showToast('Yedek dosyası okunamadı.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function importFromPastedText() {
+      const raw = document.getElementById('paste-backup-input').value.trim();
+      if (!raw) {
+        showToast('Lütfen önce yedek kodunu yapıştırın.', 'error');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const importedList = Array.isArray(parsed) ? parsed : parsed.records;
+        if (!Array.isArray(importedList)) throw new Error('Geçersiz format');
+
+        const added = mergeImportedList(importedList);
+        document.getElementById('paste-backup-input').value = '';
+        closeBackupModal();
+        showToast(`${added} kayıt yedek kodundan geri yüklendi!`);
+      } catch (err) {
+        showToast('Yapıştırılan kod geçersiz. Eksiksiz kopyaladığınızdan emin olun.', 'error');
+      }
+    }
+
+    // ==========================================
+    // 10. TOAST BİLDİRİMİ
+    // ==========================================
+    function showToast(message, variant = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = variant === 'error'
+        ? 'bg-red-600 text-white'
+        : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900';
+
+      el.className = `${bg} px-4 py-3 rounded-2xl shadow-lg text-xs font-extrabold text-center transition-all duration-300 opacity-100`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
